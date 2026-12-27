@@ -1,271 +1,120 @@
-# ORM Academy
-
-Учебная платформа для управления онлайн-курсами.
+﻿# ORM Academy
 
 Итоговый проект по дисциплине «ORM-фреймворки для Java».
 
-## Описание проекта
+Приложение представляет собой учебную платформу для управления онлайн-курсами.
 
-Приложение позволяет создавать курсы, организовывать учебные материалы,
-записывать студентов на обучение, выдавать и проверять домашние задания,
-проводить тестирование и отслеживать прогресс.
+## Возможности
 
-## Стек технологий
+- Создание курсов, модулей и уроков.
+- Управление студентами и преподавателями.
+- Запись студентов на курсы.
+- Выдача и проверка домашних заданий.
+- Создание и прохождение тестов.
+- Просмотр результатов обучения.
+- Расписание занятий, отзывы и прогресс студентов.
 
-- Java 17
-- Spring Boot 3.3.5
-- Spring Data JPA, Hibernate
-- PostgreSQL 16
-- Maven
-- Swagger / OpenAPI
-- JUnit 5, Spring Boot Test, H2
-- Docker Compose
-- GitHub Actions
+## Технологии
 
-## Архитектура
+Java 17, Spring Boot, Spring Data JPA, Hibernate, PostgreSQL,
+Maven, Swagger, JUnit 5, H2, Docker.
 
-Приложение разделено на следующие пакеты:
+## Структура проекта
 
-| Пакет | Назначение |
-|---|---|
-| entity | JPA-сущности и перечисления |
-| repository | Репозитории Spring Data JPA |
-| service | CRUD и бизнес-логика |
-| controller | REST API |
-| dto | Объекты входных запросов |
-| exception | Централизованная обработка ошибок |
-| config | Демонстрационные данные |
+- `entity` — сущности базы данных;
+- `repository` — работа с базой данных;
+- `service` — бизнес-логика;
+- `controller` — REST API;
+- `dto` — данные запросов;
+- `exception` — обработка ошибок;
+- `config` — начальные данные.
 
-Общие CRUD-операции вынесены в CrudService и CrudController.
-Бизнес-операции обучения реализованы в LearningService.
-Сервисы управляют транзакциями, контроллеры принимают запросы,
-а репозитории отвечают за доступ к базе данных.
+Модель содержит 17 JPA-сущностей. Реализованы связи OneToOne,
+OneToMany, ManyToOne и ManyToMany.
 
-## Модель данных
+Для записи студентов используется отдельная сущность Enrollment,
+которая хранит дату и статус записи. Связанные коллекции загружаются
+лениво. Работа с ними выполняется внутри транзакций сервисного слоя.
 
-В проекте реализовано 17 JPA-сущностей:
+## Запуск приложения
 
-1. User — пользователь.
-2. Profile — профиль пользователя.
-3. Category — категория курса.
-4. Tag — тег курса.
-5. Course — курс.
-6. Enrollment — запись студента на курс.
-7. Module — модуль курса.
-8. Lesson — урок.
-9. Assignment — домашнее задание.
-10. Submission — решение студента.
-11. Quiz — тест.
-12. Question — вопрос теста.
-13. AnswerOption — вариант ответа.
-14. QuizSubmission — результат тестирования.
-15. CourseReview — отзыв о курсе.
-16. LessonProgress — прогресс студента.
-17. LessonSchedule — расписание уроков.
+Для запуска необходимы Java 17, Maven и Docker.
 
-### Схема связей
+Создать файл `.env` на основе `.env.example` и указать пароль БД.
 
-```mermaid
-erDiagram
-    USER ||--o| PROFILE : has
-    USER ||--o{ COURSE : teaches
-    CATEGORY ||--o{ COURSE : contains
-    COURSE }o--o{ TAG : tagged
-    USER ||--o{ ENROLLMENT : enrolls
-    COURSE ||--o{ ENROLLMENT : includes
-    COURSE ||--o{ MODULE : contains
-    MODULE ||--o{ LESSON : contains
-    LESSON ||--o{ ASSIGNMENT : includes
-    ASSIGNMENT ||--o{ SUBMISSION : receives
-    USER ||--o{ SUBMISSION : submits
-    MODULE ||--o{ QUIZ : contains
-    QUIZ ||--o{ QUESTION : contains
-    QUESTION ||--o{ ANSWER_OPTION : includes
-    QUIZ ||--o{ QUIZ_SUBMISSION : receives
-    USER ||--o{ QUIZ_SUBMISSION : takes
-    COURSE ||--o{ COURSE_REVIEW : receives
-    USER ||--o{ COURSE_REVIEW : writes
-    LESSON ||--o{ LESSON_PROGRESS : tracks
-    USER ||--o{ LESSON_PROGRESS : completes
-    LESSON ||--o{ LESSON_SCHEDULE : scheduled
-```
-
-Используются связи OneToOne, OneToMany, ManyToOne и ManyToMany.
-Запись на курс оформлена отдельной сущностью Enrollment, поскольку
-она хранит дату регистрации и статус обучения.
-
-Для связанных коллекций применяется FetchType.LAZY.
-Open Session in View отключён. Чтение связанных данных и
-формирование ответов выполняются внутри транзакций сервисного слоя.
-Для снижения числа дополнительных запросов настроен batch fetching.
-
-Уникальность email, записи на курс, решения задания, отзыва и прогресса
-поддерживается ограничениями базы данных.
-
-Каскадное удаление применяется к зависимым элементам структуры курса.
-Если существуют связанные результаты или записи студентов,
-удаление может быть отклонено с HTTP 409.
-
-## Запуск
-
-### Необходимое ПО
-
-- JDK 17 или выше
-- Maven 3.9+ или встроенный Maven IntelliJ IDEA
-- Docker Desktop с Docker Compose
-
-Все Java-зависимости автоматически загружаются Maven из pom.xml.
-
-### Настройка окружения
-
-Скопируйте `.env.example` в `.env` и задайте собственный пароль БД.
-
-PowerShell:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Linux/macOS:
-
-```bash
-cp .env.example .env
-```
-
-Переменные окружения:
-
-| Переменная | Назначение |
-|---|---|
-| DB_USER | Пользователь PostgreSQL |
-| DB_PASSWORD | Пароль PostgreSQL |
-| DB_URL | JDBC URL, при необходимости |
-
-Файл .env исключён из Git. Реальные пароли не должны попадать в репозиторий.
-
-### Вариант 1. Запуск из IDE
+Запустить PostgreSQL:
 
 ```bash
 docker compose up -d
+```
+
+Запустить приложение:
+
+```bash
 mvn spring-boot:run
 ```
 
-Также можно запустить класс OrmApplication в IntelliJ IDEA.
+Также приложение можно запустить через OrmApplication в IntelliJ IDEA.
 
-PostgreSQL доступен на localhost:5433, приложение — на localhost:8080.
-
-### Вариант 2. Запуск полностью в Docker
+Запуск приложения и базы данных в Docker:
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
-Остановить контейнеры:
+Основная база данных работает на порту 5433.
+Приложение запускается на порту 8080.
 
-```bash
-docker compose --profile app down
-```
+При первом запуске автоматически создаются демонстрационные данные.
 
-Данные PostgreSQL сохраняются в Docker volume.
+## REST API
 
-## API
+Swagger: http://localhost:8080/swagger-ui/index.html
 
-Swagger UI:
+CRUD-операции доступны для следующих ресурсов:
 
-http://localhost:8080/swagger-ui/index.html
+- `/api/users`
+- `/api/profiles`
+- `/api/categories`
+- `/api/tags`
+- `/api/courses`
+- `/api/modules`
+- `/api/lessons`
+- `/api/assignments`
+- `/api/quizzes`
+- `/api/questions`
+- `/api/answer-options`
+- `/api/schedules`
 
-OpenAPI JSON:
+Основные операции:
 
-http://localhost:8080/v3/api-docs
+- `POST /api/courses/{id}/enroll?user={userId}` — запись на курс.
+- `DELETE /api/courses/{id}/enroll?user={userId}` — отмена записи.
+- `GET /api/courses/{id}/students` — список студентов курса.
+- `GET /api/users/{id}/courses` — курсы студента.
+- `POST /api/assignments/{id}/submit` — отправка решения.
+- `PUT /api/submissions/{id}/grade` — выставление оценки.
+- `GET /api/assignments/{id}/submissions` — решения задания.
+- `GET /api/users/{id}/assignments` — решения студента.
+- `GET /api/quizzes/{id}/take` — получение вопросов.
+- `POST /api/quizzes/{id}/submit` — прохождение теста.
+- `GET /api/quizzes/{id}/results` — результаты теста.
+- `GET /api/users/{id}/quiz-results` — результаты студента.
+- `GET /api/courses/{id}/reviews` — отзывы.
+- `PUT /api/courses/{id}/reviews` — добавление или изменение отзыва.
+- `PUT /api/lessons/{id}/progress` — обновление прогресса.
+- `GET /api/users/{id}/progress` — прогресс студента.
 
-### CRUD-операции
-
-Для каждого ресурса доступны GET, GET по ID, POST, PUT и DELETE.
-
-| Ресурс | URL |
-|---|---|
-| Пользователи | /api/users |
-| Профили | /api/profiles |
-| Категории | /api/categories |
-| Теги | /api/tags |
-| Курсы | /api/courses |
-| Модули | /api/modules |
-| Уроки | /api/lessons |
-| Задания | /api/assignments |
-| Тесты | /api/quizzes |
-| Вопросы | /api/questions |
-| Ответы | /api/answer-options |
-| Расписание | /api/schedules |
-
-Например, POST /api/users:
-
-```json
-{
-  "name": "Student",
-  "email": "newstudent@example.com",
-  "role": "STUDENT"
-}
-```
-
-### Операции обучения
-
-| Метод | URL | Назначение |
-|---|---|---|
-| POST | /api/courses/{id}/enroll?user={userId} | Записаться на курс |
-| DELETE | /api/courses/{id}/enroll?user={userId} | Отписаться |
-| GET | /api/courses/{id}/students | Студенты курса |
-| GET | /api/users/{id}/courses | Курсы студента |
-| POST | /api/assignments/{id}/submit | Отправить решение |
-| PUT | /api/submissions/{id}/grade | Оценить решение |
-| GET | /api/assignments/{id}/submissions | Решения задания |
-| GET | /api/users/{id}/assignments | Решения студента |
-| GET | /api/quizzes/{id}/take | Получить вопросы теста |
-| POST | /api/quizzes/{id}/submit | Пройти тест |
-| GET | /api/quizzes/{id}/results | Результаты теста |
-| GET | /api/users/{id}/quiz-results | Результаты студента |
-| PUT | /api/courses/{id}/reviews | Оставить или обновить отзыв |
-| GET | /api/courses/{id}/reviews | Отзывы курса |
-| PUT | /api/lessons/{id}/progress | Обновить прогресс |
-| GET | /api/users/{id}/progress | Прогресс студента |
-
-### HTTP-коды
-
-- 200 — успешный запрос.
-- 201 — объект создан.
-- 204 — объект удалён.
-- 400 — некорректные данные.
-- 403 — нарушение правил бизнес-логики.
-- 404 — объект не найден.
-- 409 — конфликт или повторная запись.
-
-Для проверки ролей используются идентификаторы пользователей.
-Полноценная аутентификация и авторизация не входят в базовый
-учебный функционал. Приложение не предназначено для публичного
-использования без добавления механизмов безопасности.
-
-## Сценарий проверки
-
-При первом запуске с профилем dev создаются демонстрационные
-пользователи, курсы, модули, уроки, задания, тесты и результаты.
-
-1. Получить список пользователей через GET /api/users.
-2. Получить структуру курса через GET /api/courses.
-3. Записать второго студента на курс.
-4. Отправить решение через POST /api/assignments/{id}/submit.
-5. Выставить оценку через PUT /api/submissions/{id}/grade.
-6. Получить вопросы теста через GET /api/quizzes/{id}/take.
-7. Отправить выбранные ответы через POST /api/quizzes/{id}/submit.
-8. Проверить результаты студента.
-
-Пример отправки задания:
+Пример отправки домашнего задания:
 
 ```json
 {
   "studentId": 3,
-  "content": "My assignment solution"
+  "content": "Assignment solution"
 }
 ```
 
-Пример оценивания:
+Пример выставления оценки:
 
 ```json
 {
@@ -275,21 +124,11 @@ http://localhost:8080/v3/api-docs
 }
 ```
 
-Пример прохождения теста:
+Актуальные ID можно получить через GET-запросы в Swagger.
 
-```json
-{
-  "studentId": 3,
-  "answers": {
-    "1": [1]
-  }
-}
-```
-
-Идентификаторы необходимо уточнять через GET-запросы.
-Оценка теста рассчитывается как процент правильно отвеченных вопросов.
-Для вопросов с несколькими ответами требуется точное совпадение
-набора выбранных и правильных вариантов.
+Предусмотрены проверки входных данных, обработка отсутствующих
+объектов и конфликтов при повторной записи или отправке решения.
+Полноценная аутентификация в рамках учебного проекта не реализована.
 
 ## Тестирование
 
@@ -297,27 +136,13 @@ http://localhost:8080/v3/api-docs
 mvn clean test
 ```
 
-В проекте предусмотрено 25 автоматических тестов:
+Реализовано 25 тестов: 5 модульных и 20 интеграционных.
 
-- 5 модульных тестов расчёта результата тестирования;
-- 20 интеграционных тестов CRUD, REST API и бизнес-логики.
+Проверяются CRUD-операции, запись на курс, выполнение заданий,
+расчёт результатов тестирования, валидация и ленивая загрузка.
 
-Интеграционные тесты запускают Spring Boot с профилем test
-и используют отдельную H2 Database в режиме PostgreSQL.
-Рабочие данные при тестировании не изменяются.
+Для тестирования используется отдельный профиль test с базой H2.
+Основное приложение использует PostgreSQL с профилем dev.
 
-Проверяются создание, чтение, изменение и удаление объектов,
-валидация, повторная запись на курс, повторная отправка задания,
-оценивание, прохождение теста, отзывы и прогресс.
-
-Отдельный тест демонстрирует LazyInitializationException после
-отсоединения сущности от контекста персистентности и корректное
-получение данных внутри транзакционного сервиса.
-
-## Автоматизация
-
-GitHub Actions автоматически выполняет сборку, тестирование,
-базовую проверку стиля кода, сборку Docker-образа и проверку
-доступности REST API с PostgreSQL.
-
-Конфигурация находится в .github/workflows/ci.yml.
+Автоматическая сборка и тестирование настроены через GitHub Actions.
+Для проверки стиля кода используется Checkstyle.
